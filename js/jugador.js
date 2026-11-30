@@ -146,11 +146,12 @@
           <td class="res"><b class="${res[0]}">${res[1]}</b> <span class="num">${marcador}</span></td>
           <td>${jugo ? (typeof R.nota !== 'number' && pendiente(n) ? '<span class="fx-estado">Nota pendiente</span>' : badge(R.nota)) : `<span class="fx-estado">${esc(R.estado)}</span>`}</td>
           <td class="num">${jugo ? dash(R.goles) : dash(0)}</td>
+          <td class="num">${jugo ? dash(R.asistencias) : dash(0)}</td>
           <td>${jugo && R.mvp ? '<span class="mvp-tag">MVP</span>' : dash(0)}</td>
         </tr>`;
     }).join('');
     $('fx-tabla').innerHTML = filas + `<tr class="fx-total">
-          <td colspan="3">Temporada</td><td>${badge(J.media)}</td><td class="num">${T.goles || '–'}</td><td class="num">${T.mvp || '–'}</td>
+          <td colspan="3">Temporada</td><td>${badge(J.media)}</td><td class="num">${T.goles || '–'}</td><td class="num">${T.asistencias || '–'}</td><td class="num">${T.mvp || '–'}</td>
         </tr>`;
 
     /* ---------- Análisis por jornada ---------- */
