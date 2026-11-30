@@ -11,6 +11,12 @@
     const id = new URLSearchParams(location.search).get('id');
     const J = D.JUGADORES.find(p => p.id === id);
     const main = $('main');
+    // Jornadas jugadas: las puntuadas y las que aún esperan las notas (PENDIENTES)
+    const PJ = D.JUGADOS || D.PARTIDOS;
+    const pendiente = n => !!D.PENDIENTES?.[n];
+    // Lo que hizo en la jornada n; si no aparece y la jornada espera datos, «Pendiente» en vez de «No jugó»
+    const enJornada = (p, n) => p.jornadas[n] || { estado: pendiente(n) ? 'Pendiente' : 'No jugó' };
+    const sinNota = n => (pendiente(n) ? 'Nota pendiente' : 'Sin nota');
 
     const retrato = (p, cls) => p.foto
         ? `<img class="${cls}" src="${esc(p.foto)}" alt="" width="400" height="400" loading="lazy">`
@@ -20,7 +26,7 @@
 
     /* ---------- Sin jugador elegido: la plantilla entera ---------- */
     if (!id) {
-        const ult = Math.max(...Object.keys(D.PARTIDOS).map(Number));
+        const ult = Math.max(...Object.keys(PJ).map(Number));
         document.title = 'Jugadores · Tinellers FC';
         const desc = document.querySelector('meta[name="description"]');
         if (desc) desc.content = 'La plantilla de Tinellers FC: ficha de cada jugador con su media, goles, asistencias y nota de cada jornada.';
@@ -53,7 +59,7 @@
     if (desc) desc.content = `Ficha de ${J.nombre} (#${J.dorsal}) en Tinellers FC: media, goles, asistencias y nota de cada jornada.`;
 
     const T = J.temporada;
-    const jornadas = Object.keys(D.PARTIDOS).map(Number).sort((a, b) => a - b);
+    const jornadas = Object.keys(PJ).map(Number).sort((a, b) => a - b);
     const ult = jornadas[jornadas.length - 1];
 
     /* ---------- Cabecera ---------- */
@@ -78,8 +84,8 @@
     function grafica() {
         const box = $('fx-chart');
         const pts = jornadas.map(k => {
-            const R = J.jornadas[k] || { estado: 'No jugó' };
-            return { k, P: D.PARTIDOS[k], R, v: !R.estado && typeof R.nota === 'number' ? R.nota : null };
+            const R = enJornada(J, k);
+            return { k, P: PJ[k], R, v: !R.estado && typeof R.nota === 'number' ? R.nota : null };
         });
         if (!pts.some(p => p.v != null)) { box.innerHTML = '<p class="fx-chart-vacio">Todavía no tiene notas.</p>'; return; }
         const cs = getComputedStyle(box);
@@ -100,17 +106,17 @@
         const media = typeof J.media === 'number' ? `<line class="media" x1="${L}" x2="${W - R}" y1="${y(J.media)}" y2="${y(J.media)}"/>` : '';
         const marcas = pts.map((p, i) => {
             const eje = `<text x="${x(i)}" y="${H - B + 24}" class="xl" text-anchor="middle">J${p.k}</text><text x="${x(i)}" y="${H - B + 42}" class="xs" text-anchor="middle">${esc(rivalCorto(p.P.rival))}</text>`;
-            if (p.v == null) return eje + `<circle class="nodot" cx="${x(i)}" cy="${y(0)}" r="5"/><text x="${x(i)}" y="${y(0) - 12}" class="nj" text-anchor="middle">${esc(p.R.estado || 'Sin nota')}</text>`;
+            if (p.v == null) return eje + `<circle class="nodot" cx="${x(i)}" cy="${y(0)}" r="5"/><text x="${x(i)}" y="${y(0) - 12}" class="nj" text-anchor="middle">${esc(p.R.estado || sinNota(p.k))}</text>`;
             return eje + `<circle class="dot dot--${tono(p.v)}" cx="${x(i)}" cy="${y(p.v)}" r="6"/><text x="${x(i)}" y="${y(p.v) - 14}" class="val" text-anchor="middle">${nota(p.v)}</text>`;
         }).join('');
         const zonas = pts.map((p, i) => { const w = pts.length > 1 ? paso : iw; return `<rect class="hit" x="${x(i) - w / 2}" y="${T - 20}" width="${w}" height="${ih + 20}" data-i="${i}"/>`; }).join('');
         box.innerHTML = `<div class="fx-legend" aria-hidden="true"><span><i class="lg-line"></i>Nota de la jornada</span>${typeof J.media === 'number' ? `<span><i class="lg-media"></i>Media de la temporada · <b>${nota(J.media)}</b></span>` : ''}</div>
           <div class="fx-chart-plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Nota de ${J.nombre} en cada jornada`)}"><defs><linearGradient id="fx-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a48b7" stop-opacity="0.22"/><stop offset="1" stop-color="#1a48b7" stop-opacity="0"/></linearGradient></defs>${grid}${area}${media}${linea}${marcas}${zonas}</svg><div class="fx-tip" hidden></div></div>
-          <table class="sr-only"><caption>Nota por jornada</caption><thead><tr><th>Jornada</th><th>Rival</th><th>Nota</th></tr></thead><tbody>${pts.map(p => `<tr><td>J${p.k}</td><td>${esc(p.P.rival)}</td><td>${p.v == null ? esc(p.R.estado || 'Sin nota') : nota(p.v)}</td></tr>`).join('')}</tbody></table>`;
+          <table class="sr-only"><caption>Nota por jornada</caption><thead><tr><th>Jornada</th><th>Rival</th><th>Nota</th></tr></thead><tbody>${pts.map(p => `<tr><td>J${p.k}</td><td>${esc(p.P.rival)}</td><td>${p.v == null ? esc(p.R.estado || sinNota(p.k)) : nota(p.v)}</td></tr>`).join('')}</tbody></table>`;
         const tip = box.querySelector('.fx-tip'), svg = box.querySelector('svg');
         const mostrar = i => {
             const p = pts[i], m = p.P.local ? `${p.P.gf}–${p.P.gc}` : `${p.P.gc}–${p.P.gf}`;
-            tip.innerHTML = `<b>Jornada ${p.k} · ${esc(p.P.fecha)}</b><span>${esc(p.P.rival)} · ${m}</span><span>${p.v == null ? esc(p.R.estado || 'Sin nota') : `Nota <strong>${nota(p.v)}</strong>${p.R.mvp ? ' · MVP' : ''}`}</span>`;
+            tip.innerHTML = `<b>Jornada ${p.k} · ${esc(p.P.fecha)}</b><span>${esc(p.P.rival)} · ${m}</span><span>${p.v == null ? esc(p.R.estado || sinNota(p.k)) : `Nota <strong>${nota(p.v)}</strong>${p.R.mvp ? ' · MVP' : ''}`}</span>`;
             tip.hidden = false;
             const r = svg.getBoundingClientRect(), k = r.width / W;
             tip.style.left = Math.min(Math.max(x(i) * k, 80), r.width - 80) + 'px';
@@ -129,8 +135,8 @@
 
     /* ---------- Partido a partido ---------- */
     const filas = jornadas.slice().reverse().map(n => {
-        const P = D.PARTIDOS[n];
-        const R = J.jornadas[n] || { estado: 'No jugó' };
+        const P = PJ[n];
+        const R = enJornada(J, n);
         const res = P.gf > P.gc ? ['win', 'V'] : P.gf < P.gc ? ['loss', 'D'] : ['draw', 'E'];
         const marcador = P.local ? `${P.gf}–${P.gc}` : `${P.gc}–${P.gf}`;
         const jugo = !R.estado;
@@ -138,7 +144,7 @@
           <td class="num fx-jor">J${n}</td>
           <td class="fx-rival"><span class="team"><img src="${esc(P.escudo)}" alt="" width="34" height="40" loading="lazy">${esc(P.rival)}</span><span class="c-sub">${P.local ? 'En casa' : 'Fuera'} · ${esc(P.fecha)}</span></td>
           <td class="res"><b class="${res[0]}">${res[1]}</b> <span class="num">${marcador}</span></td>
-          <td>${jugo ? badge(R.nota) : `<span class="fx-estado">${esc(R.estado)}</span>`}</td>
+          <td>${jugo ? (typeof R.nota !== 'number' && pendiente(n) ? '<span class="fx-estado">Nota pendiente</span>' : badge(R.nota)) : `<span class="fx-estado">${esc(R.estado)}</span>`}</td>
           <td class="num">${jugo ? dash(R.goles) : dash(0)}</td>
           <td>${jugo && R.mvp ? '<span class="mvp-tag">MVP</span>' : dash(0)}</td>
         </tr>`;
@@ -149,11 +155,13 @@
 
     /* ---------- Análisis por jornada ---------- */
     $('fx-analisis').innerHTML = jornadas.slice().reverse().map(n => {
-        const P = D.PARTIDOS[n];
-        const R = J.jornadas[n] || { estado: 'No jugó' };
+        const P = PJ[n];
+        const R = enJornada(J, n);
         const marcador = P.local ? `Tinellers FC ${P.gf}–${P.gc} ${P.rival}` : `${P.rival} ${P.gc}–${P.gf} Tinellers FC`;
         const parr = (R.analisis || []).filter(Boolean);
-        const cuerpo = R.estado
+        const cuerpo = R.estado === 'Pendiente'
+            ? '<p class="muted">Datos y nota de esta jornada, pendientes.</p>'
+            : R.estado
             ? `<p class="muted">${esc(R.estado)} en esta jornada.</p>`
             : parr.length
                 ? parr.map(t => `<p>${esc(t)}</p>`).join('')
@@ -161,7 +169,7 @@
         return `<article class="fx-card" data-r aria-labelledby="h-an-${n}">
           <header class="fx-card-head">
             <div><h3 id="h-an-${n}">Jornada ${n}</h3><p>${esc(marcador)} · ${esc(P.fecha)}</p></div>
-            ${R.estado ? '' : badge(R.nota)}
+            ${R.estado || (typeof R.nota !== 'number' && pendiente(n)) ? '' : badge(R.nota)}
           </header>
           <div class="fx-card-body">${cuerpo}</div>
         </article>`;

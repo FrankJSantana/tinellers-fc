@@ -12,7 +12,8 @@
     const FLECHA = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 L9.5 2.5 M3.5 2 H10 V8.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 
     const J = D.JUGADORES;
-    const jornadas = Object.keys(D.PARTIDOS).map(Number).sort((a, b) => a - b);
+    const PJ = D.JUGADOS || D.PARTIDOS;   // también las jornadas jugadas que aún esperan las notas
+    const jornadas = Object.keys(PJ).map(Number).sort((a, b) => a - b);
     const ultima = D.ULTIMA || jornadas[jornadas.length - 1];
     const T = j => j.temporada;
 
@@ -82,7 +83,7 @@
         let total = 0, deJugadores = 0, encajados = 0;
         const goleadores = new Set();
         jornadas.forEach(n => {
-            const P = D.PARTIDOS[n];
+            const P = PJ[n];
             const marcador = P.local ? `${P.gf}–${P.gc}` : `${P.gc}–${P.gf}`;
             filas.push(`<tr><th scope="rowgroup" colspan="2">Jornada ${n} · ${esc(P.rival)} ${marcador}</th></tr>`);
             const lista = J.map(j => ({ j, g: j.jornadas[n]?.goles || 0 })).filter(x => x.g > 0)

@@ -11,6 +11,9 @@
 // El Fantasy puntúa con la nota, el resultado, titular, goles, asistencias, tiros, mvp, tarjetas y los goles encajados ("gc").
 // "analisis" es el texto que explica la nota; cada elemento de la lista es un párrafo (vacío = «Análisis próximamente»).
 // "media": si la escribes a mano manda sobre el cálculo (ahora solo en Nacho, que no tiene nota desde la jornada 2).
+// Jornada jugada pero aún SIN NOTAS: pon el partido en PENDIENTES (no en PARTIDOS) y apunta ya goles, asistencias, etc.
+//   La web enseña el resultado y las estadísticas, pero el Fantasy no la puntúa ni se envían los correos de puntos.
+//   Cuando tengas las notas, añádelas y mueve el partido de PENDIENTES a PARTIDOS.
 window.TINELLERS = {
   temporada: '2026',
 
@@ -27,6 +30,13 @@ window.TINELLERS = {
     5: { fecha: '22 nov', rival: 'El Club de Carl', escudo: 'img/escudo-club-de-carl.svg', local: false, gf: 6, gc: 2 }
   },
 
+  // Jugadas, pero a la espera de las notas (ver arriba): el Fantasy aún no las puntúa.
+  PENDIENTES: {
+    // Jornada 6: 5–3 a Les Fifiwis con goles de Gilbert De Jesus (2), Jefferson Marte, Esteban Morales y Fidel Escalante.
+    // Asistencias de Gilbert, Jefferson, Eloy y Luis. MVP: Fidel (nota 10). Faltan las notas del resto y los titulares.
+    6: { fecha: '29 nov', rival: 'Les Fifiwis', escudo: 'img/escudo-les-fifiwis.svg', local: true, gf: 5, gc: 3 }
+  },
+
   JUGADORES: [
     {
       id: 'arian-burguillo', foto: 'img/jugadores/arian-burguillo.webp', nombre: 'Arian Burguillo', dorsal: 1, puesto: 'Portero y capitán', portero: true,
@@ -35,7 +45,8 @@ window.TINELLERS = {
         2: { nota: 10.00, goles: 0, paradas: 9, mvp: true, analisis: ["MVP indiscutible: 9 paradas que dejaron al equipo como el de menos goles encajados de la liga. Buen posicionamiento y comunicación en los balones salientes; sin él el partido pudo quedar muy ajustado o incluso perderse, y sus paradas mantuvieron fuerte al equipo. A mejorar: demasiados balones largos al delantero que acababan en posesión rival."] },
         3: { nota: 8.90, goles: 0, asistencias: 0, paradas: 8, mvp: false, analisis: ["Nota con el nuevo sistema: 7,40 de base sobre 8,5 (posicionamiento 10, solidez defensiva 10, comunicación 8,5, aportación ofensiva 9, decisiones con balón 6) y +1,50 de bonus (tope; las estadísticas suman 1,70): 8 paradas (+1,20) y portería a cero (+0,50).", "Además evitó dos situaciones de gol saliendo del área."] },
         4: { titular: true, nota: 5.80, goles: 0, mvp: false, analisis: [] },
-        5: { titular: true, nota: 7.20, goles: 0, mvp: false, analisis: [] }
+        5: { titular: true, nota: 7.20, goles: 0, mvp: false, analisis: [] },
+        6: { goles: 0, paradas: 5, mvp: false, analisis: [] }
       }
     },
     {
@@ -55,7 +66,8 @@ window.TINELLERS = {
         2: { nota: 5.78, goles: 0, asistencias: 1, mvp: false, analisis: ["Titular de mediapunta, con 1 asistencia. Partido flojo del capitán: lo notó perdido, con poca comunicación frente a la jornada 1 y algunas decisiones fáciles, quizá por nervios. Muy buena compenetración con Alfa. Pisó posiciones de los laterales y dejó al rival distribuir por el medio; pases flojos y pocos tiros. Aun así, sin él no hay transición de balón: el equipo bajó mucho cuando lo sentó."] },
         3: { nota: 4.97, goles: 0, asistencias: 1, mvp: false, analisis: ["Nota con el nuevo sistema: 4,42 de base sobre 8,5 (posicionamiento 6,5, solidez defensiva 5, comunicación 6, aportación ofensiva 4,5, decisiones con balón 4) y +0,55 de bonus: 1 asistencia (+0,30) y portería a cero (+0,25)."] },
         4: { titular: true, nota: 5.50, goles: 0, mvp: false, analisis: [] },
-        5: { titular: true, nota: 9.70, goles: 3, asistencias: 1, mvp: true, analisis: [] }
+        5: { titular: true, nota: 9.70, goles: 3, asistencias: 1, mvp: true, analisis: [] },
+        6: { goles: 0, asistencias: 1, mvp: false, analisis: [] }
       }
     },
     {
@@ -65,7 +77,8 @@ window.TINELLERS = {
         2: { nota: 6.00, goles: 0, amarillas: 1, mvp: false, analisis: ["Suplente. Partido normalito comparado con la jornada 1: buenos pases y buen repliegue, pero muy desapercibido tanto en defensa como en ataque. Vio una tarjeta amarilla. Como capitán, le falta presencia en el campo."] },
         3: { nota: 6.12, goles: 0, asistencias: 0, mvp: false, analisis: ["Nota con el nuevo sistema: 5,87 de base sobre 8,5 (posicionamiento 8, solidez defensiva 7,5, comunicación 4, aportación ofensiva 7,5, decisiones con balón 7,5) y +0,25 de bonus por portería a cero."] },
         4: { titular: true, nota: 4.80, goles: 0, mvp: false, analisis: [] },
-        5: { titular: true, nota: 6.60, goles: 0, mvp: false, analisis: [] }
+        5: { titular: true, nota: 6.60, goles: 0, mvp: false, analisis: [] },
+        6: { goles: 1, mvp: false, analisis: ["Marcó su primer gol en liga."] }
       }
     },
     {
@@ -75,7 +88,8 @@ window.TINELLERS = {
         2: { nota: 7.09, goles: 0, mvp: false, analisis: ["Titular de medio recuperador. Buen partido comparado con la jornada 1: imperial en el medio campo pese a la altura del rival, ganó balones aéreos, fue un tanque en los duelos físicos y se entendió bien con su lateral, Nacho. Diez minutos perfectos para lo que se le pidió. A mejorar: se cansa muy pronto y le falta hablar más."] },
         3: { nota: 6.23, goles: 0, asistencias: 0, mvp: false, analisis: ["Nota con el nuevo sistema: 5,78 de base sobre 8,5 (posicionamiento 7, solidez defensiva 8, comunicación 4,5, aportación ofensiva 8, decisiones con balón 6,5) y +0,45 de bonus: 1 autogol del rival provocado (+0,20) y portería a cero (+0,25)."] },
         4: { titular: true, nota: 5.20, goles: 0, mvp: false, analisis: [] },
-        5: { titular: true, nota: 8.40, goles: 0, asistencias: 2, amarillas: 1, mvp: false, analisis: [] }
+        5: { titular: true, nota: 8.40, goles: 0, asistencias: 2, amarillas: 1, mvp: false, analisis: [] },
+        6: { goles: 1, asistencias: 1, mvp: false, analisis: [] }
       }
     },
     {
@@ -95,7 +109,8 @@ window.TINELLERS = {
         2: { nota: 7.91, goles: 0, asistencias: 1, mvp: false, analisis: ["Titular de 9. Buen partido: a diferencia de la jornada 1, presionó con mucha cabeza. Su asistencia nace de una presión por la espalda que dejó solo a Alfa ante el portero. Tuvo dos palos y no marcó por mala suerte; se posicionó donde debía. A mejorar: para ser un 9 debe aprovechar más las ocasiones que le da el equipo."] },
         3: { estado: 'No jugó' },
         4: { titular: true, nota: 4.60, goles: 0, mvp: false, analisis: [] },
-        5: { titular: true, nota: 5.70, goles: 0, mvp: false, analisis: [] }
+        5: { titular: true, nota: 5.70, goles: 0, mvp: false, analisis: [] },
+        6: { goles: 0, asistencias: 1, mvp: false, analisis: [] }
       }
     },
     {
@@ -131,13 +146,14 @@ window.TINELLERS = {
       }
     },
     {
-      id: 'fidel-escalante-mateo', nombre: 'Fidel Escalante', dorsal: 25, puesto: 'Jugador de campo',
+      id: 'fidel-escalante-mateo', foto: 'img/jugadores/fidel-escalante.webp', nombre: 'Fidel Escalante', dorsal: 25, puesto: 'Jugador de campo',
       jornadas: {
         1: { estado: 'No jugó' },
         2: { estado: 'Sancionado' },
         3: { nota: 6.71, goles: 0, asistencias: 0, mvp: false, analisis: ["Nota con el nuevo sistema: 6,21 de base sobre 8,5 (posicionamiento 8,5, solidez defensiva 8,5, comunicación 5,5, aportación ofensiva 6, decisiones con balón 8) y +0,50 de bonus por portería a cero."] },
         4: { titular: false, nota: 4.70, goles: 0, mvp: false, analisis: [] },
-        5: { titular: false, nota: 6.20, goles: 0, mvp: false, analisis: [] }
+        5: { titular: false, nota: 6.20, goles: 0, mvp: false, analisis: [] },
+        6: { nota: 10.00, goles: 1, mvp: true, analisis: ["MVP de la jornada como defensa central: partido de 10. Ganó todos los duelos aéreos, no perdió ni un balón y no le regatearon ni una vez. Además marcó un gol."] }
       }
     },
     {
@@ -155,7 +171,8 @@ window.TINELLERS = {
       jornadas: {
         3: { estado: 'No jugó' },
         4: { estado: 'No jugó' },
-        5: { estado: 'No jugó' }
+        5: { estado: 'No jugó' },
+        6: { goles: 2, asistencias: 1, mvp: false, analisis: ["Debut en liga con dos goles y una asistencia: el que más juego generó y el segundo mejor jugador del partido. El mejor debut de la historia del club."] }
       }
     }
   ]
@@ -164,7 +181,9 @@ window.TINELLERS = {
 // ---------- Cálculos: lo que se puede sacar de las jornadas no se escribe a mano ----------
 (function (D) {
     const dos = n => Math.round(n * 100) / 100;
-    D.ULTIMA = Math.max(...Object.keys(D.PARTIDOS).map(Number));   // última jornada con datos
+    // Todas las jornadas jugadas: las puntuadas (PARTIDOS) y las que esperan notas (PENDIENTES)
+    D.JUGADOS = Object.assign({}, D.PARTIDOS, D.PENDIENTES || {});
+    D.ULTIMA = Math.max(...Object.keys(D.JUGADOS).map(Number));   // última jornada jugada
     D.JUGADORES.forEach(j => {
         const jugadas = Object.values(j.jornadas).filter(r => !r.estado);
         const suma = k => jugadas.reduce((a, r) => a + (r[k] || 0), 0);
