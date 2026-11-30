@@ -4,7 +4,7 @@
 // Las reglas del juego (precios, presupuesto y puntos) están en js/fantasy-logica.js.
 import { firebaseConfig } from './firebase-config.js';
 import { JORNADAS, HORAS_CIERRE } from './calendario.js?v=20261103c';
-import * as F from './fantasy-logica.js?v=20261124e';
+import * as F from './fantasy-logica.js?v=20261130a';
 
 // Correos que pueden activar jornadas en la base de datos (deben coincidir con firestore.rules)
 const ADMINS = ['fjimenezsantana1@gmail.com', 'santana282004@gmail.com'];
@@ -116,8 +116,11 @@ const deGuardado = g => {
     return { formacion: F.FORMACION_INICIAL, slots: r.slots, capitan: r.slots.includes(g.capitan) ? g.capitan : null };
 };
 const posTxt = j => j.posiciones.map(p => F.NOMBRE_POS[p]).join(' / ');
-// Presupuesto: 47 M, o lo que vale hoy tu equipo guardado si se ha revalorizado (los jugadores suben y bajan tras cada jornada)
-const tope = () => Math.max(F.PRESUPUESTO, guardado?.jugadores?.length ? F.coste(guardado.jugadores, porId) : 0);
+// Presupuesto: 47 M. Tus jugadores del equipo guardado los puedes conservar aunque hayan subido de precio,
+// pero en cuanto fichas a alguien nuevo el equipo tiene que caber en los 47 M.
+const propios = () => guardado?.jugadores || [];
+const conserva = () => F.soloPropios(estado.slots, propios());
+const uno = n => n.toFixed(1).replace('.', ',');                                     // 15,8
 const flecha = c => (c == null ? '' : c > 0 ? `<span class="fz-trend is-up" title="Sube ${F.millones(c)} tras la última jornada">▲ ${F.millones(c).replace(' M', '')}</span>`
     : c < 0 ? `<span class="fz-trend is-down" title="Baja ${F.millones(-c)} tras la última jornada">▼ ${F.millones(-c).replace(' M', '')}</span>`
     : '<span class="fz-trend is-same" title="Mismo precio que la jornada anterior">=</span>');
@@ -176,18 +179,19 @@ function pintarCampo() {
 }
 
 function pintarPresupuesto() {
-    const t = tope(), gasto = F.coste(estado.slots, porId), queda = t - gasto;
+    const gasto = F.coste(estado.slots, porId), queda = F.PRESUPUESTO - gasto, tuyo = queda < 0 && conserva();
     $('fz-gastado').textContent = F.millones(gasto).replace(' M', '');
-    $('fz-tope').textContent = `/ ${F.millones(t)}`;
-    $('fz-bar-fill').style.transform = `scaleX(${Math.min(1, gasto / t)})`;
-    $('fz-bar').classList.toggle('is-over', queda < 0);
-    $('fz-queda').textContent = queda >= 0 ? `Te quedan ${F.millones(queda)}` : `Te pasas ${F.millones(-queda)}`;
+    $('fz-tope').textContent = `/ ${F.millones(F.PRESUPUESTO)}`;
+    $('fz-bar-fill').style.transform = `scaleX(${Math.min(1, gasto / F.PRESUPUESTO)})`;
+    $('fz-bar').classList.toggle('is-over', queda < 0 && !tuyo);
+    $('fz-queda').textContent = queda >= 0 ? `Te quedan ${F.millones(queda)}`
+        : tuyo ? 'Tus jugadores han subido: puedes mantenerlos' : `Te pasas ${F.millones(-queda)}`;
     const faltan = estado.slots.filter(x => !x).length;
     $('fz-faltan').textContent = faltan ? (faltan === 1 ? 'Falta 1 jugador' : `Faltan ${faltan} jugadores`) : 'Equipo completo';
 }
 
 const problemasConSancion = () => {
-    const n = abierta()?.n, p = F.problemas(estado, porId, tope());
+    const n = abierta()?.n, p = F.problemas(estado, porId, propios());
     estado.slots.forEach(id => { if (id && sancionado(id, n)) p.push(`${porId[id]?.corto || id} está sancionado en la jornada ${n}: cámbialo`); });
     return p;
 };
@@ -201,7 +205,7 @@ function enMercado(j) {
     const h = F.huecoLibre(estado, j);
     if (h < 0) return estado.slots.every(Boolean) ? { accion: '', texto: 'Fichar' }      // equipo lleno: lo explica la cabecera
         : { accion: '', texto: 'Fichar', motivo: `Sin hueco de ${j.posiciones.map(p => F.NOMBRE_POS[p].toLowerCase()).join(' ni de ')} en esta formación` };
-    const r = F.colocar(estado, h, j.id, porId, tope());
+    const r = F.colocar(estado, h, j.id, porId, propios());
     return r.ok ? { accion: 'fichar', texto: 'Fichar', hueco: h } : { accion: '', texto: 'Fichar', motivo: r.motivo };
 }
 
@@ -210,15 +214,17 @@ const ultimaPts = id => (ultimaPuntuada == null ? null : F.desglose(D, id, ultim
 function pintarMercado() {
     const completo = estado.slots.every(Boolean);
     $('fz-mercado-meta').textContent = completo ? 'Equipo completo: quita a uno o toca un jugador del campo para cambiarlo'
-        : `Precios en millones · Te quedan ${F.millones(tope() - F.coste(estado.slots, porId))}`;
+        : F.PRESUPUESTO - F.coste(estado.slots, porId) >= 0 ? `Precios en millones · Te quedan ${F.millones(F.PRESUPUESTO - F.coste(estado.slots, porId))}`
+        : `Tu equipo vale ${F.millones(F.coste(estado.slots, porId))}: para fichar tiene que caber en ${F.millones(F.PRESUPUESTO)}`;
     $('fz-mercado-tools').innerHTML = `
         <div class="fz-vista" role="group" aria-label="Filtrar por posición">${[['todos', 'Todos'], ...Object.entries(F.NOMBRE_POS)]
             .map(([k, t]) => `<button type="button" class="fz-chip" data-mpos="${k}" aria-pressed="${k === mercadoPos}">${t}</button>`).join('')}</div>
-        <label class="fz-orden">Ordenar <select id="fz-orden">${[['precio', 'Precio'], ['puntos', 'Puntos totales'], ['ultima', 'Puntos última jornada'], ['tendencia', 'Más suben']]
+        <label class="fz-orden">Ordenar <select id="fz-orden">${[['precio', 'Precio'], ['ppp', 'Puntos por partido'], ['puntos', 'Puntos totales'], ['ultima', 'Puntos última jornada'], ['tendencia', 'Más suben']]
             .map(([k, t]) => `<option value="${k}"${k === mercadoOrden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
     const ult = id => { const d = ultimaPts(id); return d?.jugo ? d.total : -99; };
     const orden = {
         precio: (a, b) => b.precio - a.precio,
+        ppp: (a, b) => (b.ppp ?? -1) - (a.ppp ?? -1),
         puntos: (a, b) => totalJugador(b.id) - totalJugador(a.id),
         ultima: (a, b) => ult(b.id) - ult(a.id),
         tendencia: (a, b) => (b.cambio ?? 0) - (a.cambio ?? 0)
@@ -227,10 +233,11 @@ function pintarMercado() {
         .slice().sort((a, b) => orden(a, b) || b.precio - a.precio || a.nombre.localeCompare(b.nombre, 'es'));
     $('fz-mercado').innerHTML = lista.map(j => {
         const s = enMercado(j), d = ultimaPts(j.id);
-        const pts = puntuadas.length ? ` · ${totalJugador(j.id)} pts${d ? ` (J${ultimaPuntuada}: ${d.jugo ? d.total : '–'})` : ''}` : '';
+        const pts = (j.ppp != null ? ` · ${uno(j.ppp)} pts por partido` : '')
+            + (puntuadas.length && d ? ` · J${ultimaPuntuada}: ${d.jugo ? d.total : '–'}` : '');
         return `<li class="fz-row${s.accion === 'quitar' ? ' is-in' : ''}">
             <span class="fz-dor num">${esc(j.dorsal)}</span>
-            <button type="button" class="fz-who fz-ver" data-ficha="${esc(j.id)}" aria-label="${esc(`Ver los puntos de ${j.nombre}`)}"><b>${esc(j.nombre)}${j.estrella ? ' <span class="fz-star">Estrella</span>' : ''}</b>
+            <button type="button" class="fz-who fz-ver" data-ficha="${esc(j.id)}" aria-label="${esc(`Ver los puntos de ${j.nombre}`)}"><b>${esc(j.nombre)}</b>
               <small>${posTxt(j)}${pts}</small>
               ${s.motivo ? `<small class="fz-why">${esc(s.motivo)}</small>` : ''}</button>
             <span class="fz-price num">${F.millones(j.precio)}${flecha(j.cambio)}</span>
@@ -256,10 +263,11 @@ function pintarSelector() {
     const actual = estado.slots[i] ? porId[estado.slots[i]] : null;
     const pos = F.posHueco(estado.formacion, i), nPos = F.NOMBRE_POS[pos].toLowerCase();
     $('fz-sheet-title').textContent = actual ? actual.nombre : `Elige ${nPos}`;
-    const queda = tope() - F.coste(estado.slots, porId);
+    const queda = F.PRESUPUESTO - F.coste(estado.slots, porId);
+    const dinero = queda >= 0 ? `Te quedan ${F.millones(queda)}` : `Tu equipo vale ${F.millones(F.coste(estado.slots, porId))}`;
     $('fz-sheet-sub').textContent = actual
-        ? `${F.millones(actual.precio)} · ${cap(media(actual.media))} · Te quedan ${F.millones(queda)}`
-        : `Te quedan ${F.millones(queda)} de ${F.millones(tope())}`;
+        ? `${F.millones(actual.precio)} · ${cap(media(actual.media))} · ${dinero}`
+        : `${dinero} de ${F.millones(F.PRESUPUESTO)}`;
     $('fz-current').innerHTML = actual ? `<div class="fz-cur">
           <button type="button" class="pick-btn" data-cap="${esc(actual.id)}" aria-pressed="${estado.capitan === actual.id}">${estado.capitan === actual.id ? 'Es tu capitán' : 'Hacer capitán'}</button>
           <button type="button" class="pick-btn fz-quitar" data-quitar="${esc(actual.id)}">Quitar</button>
@@ -269,11 +277,11 @@ function pintarSelector() {
     const candidatos = PL.filter(j => F.puede(j, pos) && j.id !== estado.slots[i]);
     $('fz-pick').innerHTML = candidatos.map(j => {
         const dentro = estado.slots.includes(j.id);
-        const r = !dentro && sancionado(j.id) ? { ok: false, motivo: `Sancionado en la jornada ${abierta().n}` } : F.colocar(estado, i, j.id, porId, tope());
+        const r = !dentro && sancionado(j.id) ? { ok: false, motivo: `Sancionado en la jornada ${abierta().n}` } : F.colocar(estado, i, j.id, porId, propios());
         const nota = dentro ? 'Ya está en tu equipo: cambian de puesto' : r.ok ? cap(media(j.media)) : r.motivo;
         return `<li><button type="button" class="fz-opt${dentro ? ' is-in' : ''}" data-id="${esc(j.id)}"${r.ok ? '' : ' disabled'}>
             <span class="fz-dor num">${esc(j.dorsal)}</span>
-            <span class="fz-who"><b>${esc(j.nombre)}${j.estrella ? ' <span class="fz-star">Estrella</span>' : ''}</b><small${r.ok ? '' : ' class="fz-why"'}>${esc(nota)}</small></span>
+            <span class="fz-who"><b>${esc(j.nombre)}</b><small${r.ok ? '' : ' class="fz-why"'}>${esc(nota)}</small></span>
             <span class="fz-price num">${F.millones(j.precio)}${flecha(j.cambio)}</span>
         </button></li>`;
     }).join('') || `<li class="fz-none">No hay más jugadores que jueguen de ${nPos}.</li>`;
@@ -314,7 +322,7 @@ function pintarFicha(alAbrir) {
         <div class="fz-fh-main">
           <p class="fz-fh-name"><span class="fz-badge pos-${pos}">${pos}</span><b id="fz-ficha-title">${esc(j.nombre)}</b></p>
           <p class="fz-fh-line"><span class="fz-dot ${ultima?.jugo ? 'is-ok' : 'is-off'}" aria-hidden="true"></span>${esc(estadoTxt)}</p>
-          <p class="fz-fh-line"><span class="fz-coin" aria-hidden="true">M</span>${F.millones(j.precio).replace(' M', ' millones')} ${flecha(j.cambio)}${j.estrella ? ' · Estrella' : ''}</p>
+          <p class="fz-fh-line"><span class="fz-coin" aria-hidden="true">M</span>${F.millones(j.precio).replace(' M', ' millones')} ${flecha(j.cambio)}${j.ppp != null ? ` · ${uno(j.ppp)} pts por partido` : ''}</p>
         </div>
         <div class="fz-fh-pts">
           <p><small>Pts</small><b class="num">${puntuadas.length ? total : '–'}</b></p>
@@ -322,7 +330,7 @@ function pintarFicha(alAbrir) {
         </div>`;
 
     $('fz-ficha-pos').innerHTML = (j.historial.length > 1 ? `<p class="fz-precios" aria-label="Evolución del precio">${j.historial.map(h =>
-            `<span title="${h.tras ? esc(`Tras la J${h.tras}: ${h.jugo ? h.pts + ' pts' : 'no jugó'}`) : 'Precio de salida'}"><small>J${h.n}</small>${F.millones(h.precio)}</span>`).join('<i aria-hidden="true">→</i>')}</p>` : '')
+            `<span title="${esc(`${h.tras ? `Tras la J${h.tras}: ${h.jugo ? h.pts + ' pts' : 'no jugó'} · ` : ''}${h.ppp == null ? 'sin partidos' : uno(h.ppp) + ' pts por partido'}`)}"><small>J${h.n}</small>${F.millones(h.precio)}</span>`).join('<i aria-hidden="true">→</i>')}</p>` : '')
         + (j.posiciones.length > 1
         ? `<span>Puntúa como</span>${j.posiciones.map(p => `<button type="button" class="fz-chip" data-fpos="${p}" aria-pressed="${p === pos}">${F.NOMBRE_POS[p]}</button>`).join('')}`
         : `<span>Juega de ${F.NOMBRE_POS[pos].toLowerCase()}</span>`);
@@ -339,7 +347,7 @@ function pintarFicha(alAbrir) {
     $('fz-ficha-body').innerHTML = !P ? '' : `
         <div class="fz-jt">
           <h3>Jornada ${n}</h3>
-          <p>${esc(marcadorDe(P))} · ${esc(P.fecha)}${n < F.PRIMERA_JORNADA ? ' · <span class="fz-tag">No cuenta: el fantasy empieza en la J' + F.PRIMERA_JORNADA + '</span>' : ''}</p>
+          <p>${esc(marcadorDe(P))} · ${esc(P.fecha)}${n < F.PRIMERA_JORNADA ? ' · <span class="fz-tag">No suma en el ranking (el fantasy empieza en la J' + F.PRIMERA_JORNADA + '), pero sí cuenta para el precio</span>' : ''}</p>
         </div>
         ${d.jugo ? `<table class="fz-tabla">
           <thead><tr><th scope="col">Cantidad</th><th scope="col">Estadística</th><th scope="col">Puntos</th></tr></thead>
@@ -368,7 +376,7 @@ function cambiar(nuevo) {
 }
 
 function fichar(i, id) {
-    const r = F.colocar(estado, i, id, porId, tope());
+    const r = F.colocar(estado, i, id, porId, propios());
     if (!r.ok) { toast(r.motivo); return false; }
     cambiar({ slots: r.slots });
     return true;
@@ -637,8 +645,10 @@ function pintarBarra(texto, off, cambios) {
     const ver = esApp() && vista === 'mercado' && usuario;
     bar.classList.toggle('hidden', !ver);
     if (!ver) return;
-    const queda = tope() - F.coste(estado.slots, porId), faltan = estado.slots.filter(x => !x).length;
-    $('fz-savebar-txt').innerHTML = `<b>${queda >= 0 ? F.millones(queda) : '−' + F.millones(-queda)}</b> ${queda >= 0 ? 'libres' : 'de más'}${faltan ? ` · faltan ${faltan}` : ''}`;
+    const queda = F.PRESUPUESTO - F.coste(estado.slots, porId), faltan = estado.slots.filter(x => !x).length;
+    $('fz-savebar-txt').innerHTML = queda < 0 && conserva()
+        ? `Vale <b>${F.millones(F.coste(estado.slots, porId))}</b> · tus jugadores`
+        : `<b>${queda >= 0 ? F.millones(queda) : '−' + F.millones(-queda)}</b> ${queda >= 0 ? 'libres' : 'de más'}${faltan ? ` · faltan ${faltan}` : ''}`;
     const b = $('fz-savebar-btn');
     b.textContent = off && !cambios && !faltan ? '✓ Guardado' : off ? (faltan ? 'Incompleto' : 'Revisar') : (usuario ? 'Guardar' : 'Entrar');
     b.disabled = off;

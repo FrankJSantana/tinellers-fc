@@ -12,7 +12,7 @@
 <link rel="icon" href="img/escudo-tinellers-96.png" type="image/png">
 <script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="style.css?v=20261124d">
-<link rel="stylesheet" href="fantasy.css?v=20261125a">
+<link rel="stylesheet" href="fantasy.css?v=20261130a">
 </head>
 <body id="top">
 <script src="js/layout.js?v=20261111a" data-part="header"></script>
@@ -62,7 +62,7 @@
         </div>
         <div class="fz-tab-mercado hidden" id="fz-tab-mercado" role="tabpanel" aria-labelledby="h-mercado">
           <div class="fz-side-head"><h3 id="h-mercado">Mercado</h3><p class="meta" id="fz-mercado-meta">Precios en millones</p></div>
-          <p class="fz-mercado-nota">Los precios cambian tras cada jornada según los puntos de cada jugador: <span class="fz-trend is-up">▲</span> sube, <span class="fz-trend is-down">▼</span> baja.</p>
+          <p class="fz-mercado-nota">Cada jugador vale 0,75 M por cada punto que hace de media por partido jugado. Tras la última jornada: <span class="fz-trend is-up">▲</span> sube, <span class="fz-trend is-down">▼</span> baja.</p>
           <div class="fz-mercado-tools" id="fz-mercado-tools"></div>
           <ul class="fz-market" id="fz-mercado"></ul>
         </div>
@@ -126,7 +126,8 @@
           <h3 id="h-reglas">Cómo se juega</h3>
           <ol>
             <li><b>Cinco jugadores:</b> el portero y cuatro de campo. Cada uno solo puede jugar en sus posiciones (central, banda, medio o delantero), así que elige bien la formación.</li>
-            <li><b>47 M de presupuesto y precios vivos.</b> Jandro y Alfa salieron a 15 M y no pueden ir juntos; el resto, entre 6 y 9 M según su media. Tras cada jornada cada jugador <b>sube o baja</b> según sus puntos: 20 o más +1,5 M · 16 a 19 +1 · 12 a 15 +0,5 · 8 a 11 igual · 4 a 7 −0,5 · 3 o menos −1 · si no juega −0,5 (entre 4 y 20 M). Si tus jugadores se revalorizan y tu equipo pasa de 47 M, puedes mantenerlo: tu presupuesto pasa a ser lo que vale.</li>
+            <li><b>47 M de presupuesto.</b> Cada jugador vale según sus <b>puntos por partido jugado</b>: 0,75 M por cada punto de media, redondeado a medio millón (entre 4 y 20 M). Cuentan todos sus partidos de la temporada. Tras cada partido que juega, su precio sube o baja; si no juega, se queda igual. Así los que más puntos hacen son los más caros y no caben todos juntos.</li>
+            <li><b>Tus jugadores son tuyos.</b> Si suben de precio, puedes mantener el equipo aunque pase de 47 M. Pero en cuanto fichas a alguien nuevo, el equipo tiene que caber en los 47 M.</li>
             <li><b>Puntos:</b> la base es la <b>nota del partido</b> (redondeada, de 0 a 10) y el <b>resultado</b>: +2 si ganamos, +1 si empatamos. Encima, lo que hace según la posición en la que lo alineas. Si no juega, 0.
               <table class="fz-pts-tabla">
                 <thead><tr><th scope="col"></th><th scope="col" title="Portero y central">Def.</th><th scope="col">Banda</th><th scope="col">Medio</th><th scope="col">Del.</th></tr></thead>
@@ -219,6 +220,6 @@
 <script src="js/layout.js?v=20261111a" data-part="footer"></script>
 <script src="js/main.js"></script>
 <script src="js/jugadores-datos.js?v=20261130b"></script>
-<script type="module" src="js/fantasy.js?v=20261125a"></script>
+<script type="module" src="js/fantasy.js?v=20261130a"></script>
 </body>
 </html>

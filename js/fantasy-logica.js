@@ -6,17 +6,13 @@ export const PRESUPUESTO = 47;             // millones ficticios para los 5 juga
 export const PRIMERA_JORNADA = 4;          // el fantasy empieza a contar en esta jornada
 export const TAMANO = 5;                   // 1 portero + 4 jugadores de campo
 
-// Precio de salida (el de la primera jornada del fantasy): los dos que más marcan valen 15 M;
-// el resto, su media de las jornadas anteriores redondeada, entre 6 y 9 M. Quien no tenía media empieza en 6.
-export const ESTRELLAS = { 'alejandro-cuevas': 15, 'alfa-junior-umaro': 15 };
-export const PRECIO_MIN = 6;
-export const PRECIO_MAX = 9;
+// Precio de cada jugador: sus puntos por partido jugado × 0,75 M, redondeado a medio millón, entre 4 y 20 M.
+// Cuentan todos los partidos de la temporada que tienen datos (también los de antes de la jornada 4), cada uno con
+// los puntos de su posición principal. Tras cada partido que juega, el precio sube o baja; si no juega, no cambia.
+// Quien aún no ha jugado ningún partido vale 6 M. Así los que más puntos hacen son los más caros y no caben
+// todos en los 47 M.
+export const MILLONES_POR_PUNTO = 0.75;
 export const PRECIO_NUEVO = 6;
-// Después, el precio cambia tras cada jornada según los puntos que hizo (en su posición principal):
-//   20 o más +1,5 · 16 a 19 +1 · 12 a 15 +0,5 · 8 a 11 se queda igual · 4 a 7 −0,5 · 3 o menos −1 · no jugó −0,5
-// Nunca baja de 4 M ni sube de 20 M.
-export const TRAMOS = [[20, 1.5], [16, 1], [12, 0.5], [8, 0], [4, -0.5], [-Infinity, -1]];
-export const SIN_JUGAR = -0.5;
 export const PRECIO_SUELO = 4;
 export const PRECIO_TECHO = 20;
 
@@ -75,37 +71,39 @@ export const FORMACION_INICIAL = '1-2-1';
 export const posHueco = (formacion, i) => (FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL]).huecos[i][0];
 export const puede = (j, pos) => !!j && j.posiciones.includes(pos);
 
-const redondear = n => Math.round(n);
 const limitar = (n, a, b) => Math.min(b, Math.max(a, n));
+const aMedioMillon = n => Math.round(n * 2) / 2;
 
 // Millones con coma: 8 → "8 M", 8.5 → "8,5 M"
 export const millones = n => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',')) + ' M';
 
-function precioSalida(j) {
-    if (ESTRELLAS[j.id]) return ESTRELLAS[j.id];
-    const notas = Object.entries(j.jornadas || {})
-        .filter(([n, r]) => Number(n) < PRIMERA_JORNADA && typeof r?.nota === 'number').map(([, r]) => r.nota);
-    const base = notas.length ? redondear(notas.reduce((a, b) => a + b, 0) / notas.length) : PRECIO_NUEVO;
-    return limitar(base, PRECIO_MIN, PRECIO_MAX);
+// Puntos por partido jugado con los partidos ANTERIORES a la jornada `hasta`: { ppp (null si no ha jugado), pj, suma }
+export function puntosPorPartido(D, id, hasta = Infinity) {
+    let suma = 0, pj = 0;
+    for (const n of Object.keys(D?.PARTIDOS || {}).map(Number)) {
+        if (n >= hasta) continue;
+        const d = desglose(D, id, n);
+        if (d?.jugo) { suma += d.total; pj++; }
+    }
+    return { ppp: pj ? suma / pj : null, pj, suma };
 }
 
-// Cuánto cambia el precio de un jugador tras la jornada n (null si aún no tiene datos)
-export function variacion(D, id, n) {
-    const d = desglose(D, id, n);
-    if (!d) return null;
-    if (!d.jugo) return SIN_JUGAR;
-    return TRAMOS.find(([desde]) => d.total >= desde)[1];
-}
+// Precio que corresponde a unos puntos por partido
+export const precioPorPuntos = ppp => (ppp == null ? PRECIO_NUEVO
+    : limitar(aMedioMillon(ppp * MILLONES_POR_PUNTO), PRECIO_SUELO, PRECIO_TECHO));
 
-// Historial de precios: [{ n (jornada para la que vale), precio, cambio, pts, jugo }]. El último es el precio actual.
+// Historial de precios desde la primera jornada del fantasy hasta la siguiente por jugar:
+// [{ n (jornada para la que vale), precio, cambio, ppp, pj, tras, pts, jugo }]. El último es el precio actual.
 export function historialPrecio(D, j) {
-    const h = [{ n: PRIMERA_JORNADA, precio: precioSalida(j), cambio: null }];
-    const js = Object.keys(D?.PARTIDOS || {}).map(Number).filter(n => n >= PRIMERA_JORNADA).sort((a, b) => a - b);
-    for (const n of js) {
-        const v = variacion(D, j.id, n), d = desglose(D, j.id, n);
-        if (v == null) continue;
-        const precio = limitar(h[h.length - 1].precio + v, PRECIO_SUELO, PRECIO_TECHO);
-        h.push({ n: n + 1, tras: n, precio, cambio: precio - h[h.length - 1].precio, pts: d.total, jugo: d.jugo });
+    const js = Object.keys(D?.PARTIDOS || {}).map(Number).sort((a, b) => a - b);
+    const hasta = Math.max(PRIMERA_JORNADA, (js[js.length - 1] ?? 0) + 1);
+    const h = [];
+    for (let n = PRIMERA_JORNADA; n <= hasta; n++) {
+        const { ppp, pj } = puntosPorPartido(D, j.id, n);
+        const precio = precioPorPuntos(ppp), antes = h[h.length - 1];
+        const d = D?.PARTIDOS?.[n - 1] ? desglose(D, j.id, n - 1) : null;
+        h.push({ n, precio, ppp, pj, cambio: antes ? precio - antes.precio : null,
+            tras: d ? n - 1 : null, pts: d ? d.total : null, jugo: !!d?.jugo });
     }
     return h;
 }
@@ -123,11 +121,12 @@ export function plantilla(D) {
             posiciones: posicionesDe(j),
             media: typeof j.media === 'number' ? j.media : null,
             precio: ult.precio,
-            cambio: ult.cambio,            // lo que subió o bajó en la última jornada (null si aún no hubo)
-            historial,
-            estrella: !!ESTRELLAS[j.id]
+            cambio: ult.cambio,            // lo que subió o bajó tras la última jornada (null si aún no hubo)
+            ppp: ult.ppp,                  // puntos por partido jugado (null si no ha jugado)
+            pj: ult.pj,
+            historial
         };
-    }).sort((a, b) => b.precio - a.precio || (b.media ?? 0) - (a.media ?? 0) || a.nombre.localeCompare(b.nombre, 'es'));
+    }).sort((a, b) => b.precio - a.precio || (b.ppp ?? -1) - (a.ppp ?? -1) || a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 export const jornadaPuntuada = (D, n) => !!D?.PARTIDOS?.[n];
@@ -183,9 +182,14 @@ function minimoParaCompletar(formacion, slots, porId) {
     return mejor;
 }
 
+// ¿Todos los del equipo son de tu equipo guardado? Conservar a los tuyos siempre se puede, aunque hayan
+// subido de precio; en cuanto entra alguien nuevo, el equipo tiene que caber en el presupuesto.
+export const soloPropios = (slots, propios = []) => propios.length > 0 && slots.every(x => !x || propios.includes(x));
+
 // ¿Se puede poner al jugador `id` en el hueco `slot`? Si ya está en otro hueco, se intercambian
-// (si cada uno puede jugar en el puesto del otro). Devuelve { ok, slots, motivo }.
-export function colocar(estado, slot, id, porId, tope = PRESUPUESTO) {
+// (si cada uno puede jugar en el puesto del otro). `propios`: los jugadores de tu equipo guardado.
+// Devuelve { ok, slots, motivo }.
+export function colocar(estado, slot, id, porId, propios = []) {
     const j = porId[id];
     if (!j) return { ok: false, motivo: 'Jugador desconocido' };
     const pos = posHueco(estado.formacion, slot);
@@ -202,14 +206,14 @@ export function colocar(estado, slot, id, porId, tope = PRESUPUESTO) {
         return { ok: true, slots };
     }
     slots[slot] = id;
-    const otraEstrella = j.estrella && slots.some(x => x && x !== id && porId[x]?.estrella);
+    if (soloPropios(slots, propios)) return { ok: true, slots };
     const gasto = coste(slots, porId);
-    if (gasto + minimoParaCompletar(estado.formacion, slots, porId) > tope) {
-        const queda = tope - coste(estado.slots.map((x, i) => (i === slot ? null : x)), porId);
+    if (gasto + minimoParaCompletar(estado.formacion, slots, porId) > PRESUPUESTO) {
+        const resto = coste(estado.slots.map((x, i) => (i === slot ? null : x)), porId), queda = PRESUPUESTO - resto;
         return {
             ok: false,
-            motivo: otraEstrella ? 'Jandro y Alfa no caben juntos en el presupuesto'
-                : gasto > tope ? `No te llega: te quedan ${millones(queda)}`
+            motivo: queda < 0 ? `Tu equipo ya vale ${millones(resto)}: para fichar tiene que caber en ${millones(PRESUPUESTO)}`
+                : gasto > PRESUPUESTO ? `No te llega: te quedan ${millones(queda)}`
                 : 'Con él no te llegaría para completar el equipo'
         };
     }
@@ -240,7 +244,7 @@ export function cambiarFormacion(estado, nueva, porId) {
 }
 
 // Problemas que impiden guardar (lista vacía = equipo válido)
-export function problemas(estado, porId, tope = PRESUPUESTO) {
+export function problemas(estado, porId, propios = []) {
     const p = [];
     if (!FORMACIONES[estado.formacion]) { p.push('Elige una formación'); return p; }
     const faltan = estado.slots.filter(x => !x).length;
@@ -251,8 +255,8 @@ export function problemas(estado, porId, tope = PRESUPUESTO) {
         else if (j && !puede(j, pos)) p.push(`${j.corto} no juega de ${NOMBRE_POS[pos].toLowerCase()}`);
     });
     if (new Set(estado.slots.filter(Boolean)).size !== estado.slots.filter(Boolean).length) p.push('Hay un jugador repetido');
-    if (Object.keys(ESTRELLAS).every(id => estado.slots.includes(id))) p.push('Jandro y Alfa no pueden ir juntos');
-    if (!faltan && coste(estado.slots, porId) > tope) p.push(`Te pasas del presupuesto (${millones(coste(estado.slots, porId))} de ${millones(tope)})`);
+    if (!faltan && coste(estado.slots, porId) > PRESUPUESTO && !soloPropios(estado.slots, propios))
+        p.push(`Te pasas del presupuesto (${millones(coste(estado.slots, porId))} de ${millones(PRESUPUESTO)})`);
     if (!faltan && !estado.slots.includes(estado.capitan)) p.push('Elige capitán');
     return p;
 }
