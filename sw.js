@@ -54,7 +54,7 @@ self.addEventListener('push', e => {
     const d = p.data || {}, n = p.notification || {};
     e.waitUntil(self.registration.showNotification(d.titulo || n.title || 'Tinellers FC', {
         body: d.cuerpo || n.body || '',
-        icon: 'img/app/icon-192.png',
+        icon: 'img/app/tinellers-192.png',
         badge: 'img/app/badge-96.png',
         tag: d.tag || undefined,
         data: { url: d.url || './' }

@@ -898,3 +898,22 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .app-avisos-admin label { display: grid; gap: 4px; font-weight: 600; font-size: 0.9375rem; }
 .app-avisos-admin input, .app-avisos-admin textarea, .app-avisos-admin select { width: 100%; padding: 10px 12px; border: 2px solid rgba(7, 13, 38, 0.25); background: var(--white); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; }
 .app-avisos-admin .btn { width: 100%; }
+
+/* ---------- Cuenta de Google (js/cuenta.js) ---------- */
+.cuenta-nav:empty, .cuenta-movil:empty { display: none; }
+.cuenta-entrar { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 18px; border: 0; background: var(--white); color: #1f1f1f; font-family: var(--body, inherit); font-weight: 600; font-size: 1rem; cursor: pointer; }
+.cuenta-entrar svg { width: 20px; height: 20px; flex: none; }
+.cuenta-entrar:disabled { opacity: .6; }
+.cuenta-entrar--nav { width: auto; min-height: 40px; padding: 0 14px; font-size: .9375rem; }
+.cuenta-entrar--grande { min-height: 52px; font-size: 1.0625rem; box-shadow: inset 0 0 0 2px rgba(7, 13, 38, .18); }
+.cuenta-avatar { display: block; width: 40px; height: 40px; padding: 0; border: 2px solid rgba(255, 255, 255, .6); border-radius: 50%; overflow: hidden; background: var(--navy-2); color: var(--white); cursor: pointer; }
+.cuenta-avatar img, .cuenta-yo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cuenta-ini { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; font-size: 1.25rem; text-transform: uppercase; }
+.cuenta-movil { padding: 10px 0 8px; margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.cuenta-yo { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px; min-height: 48px; color: var(--on-dark); }
+.cuenta-yo img, .cuenta-yo .cuenta-ini { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--navy); }
+.cuenta-yo b { color: var(--white); font-weight: 600; }
+.cuenta-yo button { min-height: 44px; border: 0; background: none; color: var(--on-dark); font: inherit; font-size: .9375rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cuenta-hoja p { margin: 10px 0; }
+.cuenta-hoja h2 { margin-bottom: 4px; }
+.cuenta-error { color: var(--red); font-weight: 600; }

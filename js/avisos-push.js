@@ -85,7 +85,7 @@ export async function abrir({ ios, instalada, alCambiar }) {
         d = document.getElementById('app-avisos');
         d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-cerrar]')) d.close(); });
     }
-    const pinta = html => { d.innerHTML = `<img src="img/app/icon-192.png" alt="" width="72" height="72"><h2 id="app-avisos-t">Avisos de Tinellers</h2>${html}`; };
+    const pinta = html => { d.innerHTML = `<img src="img/app/tinellers-192.png" alt="" width="72" height="72"><h2 id="app-avisos-t">Avisos de Tinellers</h2>${html}`; };
     const estado = (txt, error = false) => { const p = d.querySelector('[data-estado]'); if (p) { p.textContent = txt; p.classList.toggle('err', error); } };
 
     // iPhone sin instalar: Apple solo deja recibir avisos desde la app de la pantalla de inicio

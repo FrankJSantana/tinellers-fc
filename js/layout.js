@@ -30,10 +30,12 @@
     <nav class="nav" aria-label="Principal">
       ${MENU.map(m => enlace(m)).join('\n      ')}
       ${enlace(FANTASY, 'btn')}
+      <div class="cuenta-nav" data-cuenta="nav"></div>
     </nav>
     <button class="menu-btn" id="menu-btn" type="button" aria-label="Abrir menú" aria-controls="mobile-menu" aria-expanded="false"><span></span></button>
   </div>
   <div class="mobile-menu" id="mobile-menu">
+    <div class="cuenta-movil" data-cuenta="movil"></div>
     ${enlace(['index.html', 'Inicio'])}
     ${MENU.map(m => enlace(m)).join('\n    ')}
     ${enlace(FANTASY, 'btn')}
@@ -93,7 +95,7 @@
     document.addEventListener('click', async e => {
         if (!e.target.closest('.app-avisos')) return;
         try {
-            const m = await import('./avisos-push.js?v=20261202b');
+            const m = await import('./avisos-push.js?v=20261202c');
             m.abrir({ ios, instalada: instalada(), alCambiar: mostrarAvisos });
         } catch (err) { console.warn('[avisos]', err); }
     });
@@ -104,7 +106,7 @@
         if (!d) {
             document.body.insertAdjacentHTML('beforeend', `
 <dialog class="app-ios" id="app-ios" aria-labelledby="app-ios-t">
-  <img src="img/app/icon-192.png" alt="" width="72" height="72">
+  <img src="img/app/tinellers-192.png" alt="" width="72" height="72">
   <h2 id="app-ios-t">Instala Tinellers FC</h2>
   <ol>
     <li>Abre esta web en <b>Safari</b>.</li>
@@ -128,4 +130,7 @@
         } else if (ios) instruccionesIOS();
     });
     addEventListener('DOMContentLoaded', mostrarInstalar);
+
+    /* ---------- Cuenta de Google en todas las páginas (js/cuenta.js) ---------- */
+    addEventListener('load', () => { import('./cuenta.js?v=20261202c').catch(err => console.warn('[cuenta]', err)); });
 })();
