@@ -38,6 +38,7 @@
     ${MENU.map(m => enlace(m)).join('\n    ')}
     ${enlace(FANTASY, 'btn')}
     <button class="app-install" type="button" hidden>Instalar la app</button>
+    <button class="app-avisos" type="button" hidden>Activar avisos</button>
   </div>
 </header>`;
 
@@ -46,7 +47,7 @@
   <div class="wrap foot-cols">
     <div class="fcol" data-r><p class="fh">Club</p><a href="quienes-somos.html">Quiénes somos</a><a href="jugador.html">Jugadores</a><a href="noticias.html">Noticias</a></div>
     <div class="fcol" data-r><p class="fh">Competición</p><a href="partidos.html">Partidos</a><a href="clasificacion.html">Clasificación</a><a href="partidos.html#resultados">Resultados</a><a href="estadisticas.html">Estadísticas</a></div>
-    <div class="fcol" data-r><p class="fh">Comunidad</p><a href="fantasy.html">Fantasy</a><button class="app-install app-install--link" type="button" hidden>Instalar la app</button></div>
+    <div class="fcol" data-r><p class="fh">Comunidad</p><a href="fantasy.html">Fantasy</a><button class="app-install app-install--link" type="button" hidden>Instalar la app</button><button class="app-avisos app-install--link" type="button" hidden>Activar avisos</button></div>
     <div class="fcol" data-r><p class="fh">Dónde jugamos</p><p>Ciudad Lineal, Madrid</p><p>Domingos a las 19:00</p><p>Liga municipal de fútbol 7</p></div>
   </div>
   <div class="wrap foot-mid"><div data-r><img class="" src="img/escudo-tinellers-320.webp" alt="Escudo de Tinellers FC" width="320" height="354"></div><h2 class="foot-motto" data-r>El escudo, la cerveza y el césped</h2></div>
@@ -74,7 +75,28 @@
     function mostrarInstalar() {
         const ver = !instalada() && (aviso || ios);
         document.querySelectorAll('.app-install').forEach(b => { b.hidden = !ver; });
+        mostrarAvisos();
     }
+
+    /* ---------- Avisos en el móvil (js/avisos-push.js se carga al pulsar) ---------- */
+    const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const avisosOn = () => { try { return pushOk && Notification.permission === 'granted' && !!localStorage.getItem('tinellers_push_id'); } catch { return false; } };
+    function mostrarAvisos() {
+        const ver = pushOk || ios;   // en iPhone sin instalar, el botón explica cómo instalar
+        const on = avisosOn();
+        document.querySelectorAll('.app-avisos').forEach(b => {
+            b.hidden = !ver;
+            b.classList.toggle('is-on', on);
+            b.textContent = on ? 'Avisos activados' : 'Activar avisos';
+        });
+    }
+    document.addEventListener('click', async e => {
+        if (!e.target.closest('.app-avisos')) return;
+        try {
+            const m = await import('./avisos-push.js?v=20261202b');
+            m.abrir({ ios, instalada: instalada(), alCambiar: mostrarAvisos });
+        } catch (err) { console.warn('[avisos]', err); }
+    });
     window.__tinellersMostrarInstalar = mostrarInstalar;
 
     function instruccionesIOS() {

@@ -97,5 +97,32 @@ service cloud.firestore {
               ? (request.resource.data.dorsal is int && request.resource.data.dorsal >= 0 && request.resource.data.dorsal <= 99)
               : (request.resource.data.dorsal == null && request.resource.data.motivo.size() >= 3));
     }
+
+    // Avisos en el móvil: cada móvil que los activa guarda aquí su dirección de avisos (token de
+    // Firebase Cloud Messaging) con un id aleatorio que solo conoce ese móvil. Nadie puede listarlas
+    // salvo los administradores (el script de avisos entra con la cuenta del administrador).
+    match /push/{id} {
+      allow get, list: if esAdmin();
+      allow create, update: if id.size() >= 20 && id.size() <= 64
+        && request.resource.data.keys().hasOnly(['token', 'uid', 'plataforma', 'actualizado'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 20 && request.resource.data.token.size() <= 400
+        && request.resource.data.uid == (request.auth != null ? request.auth.uid : '')
+        && request.resource.data.plataforma in ['ios', 'android', 'ordenador']
+        && request.resource.data.actualizado == request.time;
+      allow delete: if true;   // basta con conocer el id (solo lo tiene el propio móvil)
+    }
+
+    // Avisos que escribe el administrador desde la web; el script los envía en menos de 5 minutos.
+    match /envios/{id} {
+      allow read, delete: if esAdmin();
+      allow create: if esAdmin()
+        && request.resource.data.keys().hasOnly(['titulo', 'cuerpo', 'url', 'por', 'creado'])
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 1 && request.resource.data.titulo.size() <= 60
+        && request.resource.data.cuerpo is string && request.resource.data.cuerpo.size() >= 1 && request.resource.data.cuerpo.size() <= 160
+        && request.resource.data.url in ['', 'fantasy.html', 'partidos.html', 'noticias.html', 'clasificacion.html', 'estadisticas.html']
+        && request.resource.data.por == request.auth.uid
+        && request.resource.data.creado == request.time;
+    }
   }
 }

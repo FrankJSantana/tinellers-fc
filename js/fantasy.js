@@ -915,6 +915,8 @@ api.onUser(async u => {
     usuario = u;
     if (alEntrar && u) { const r = alEntrar; alEntrar = null; r(); }
     if (!u) { guardado = null; guardadoEn = null; aviso = undefined; estado = F.vacio(); tocado = false; verPestaña('alin'); pintarEquipo(); pintarClasificacion(); return; }
+    // Avisos en el móvil: apunta la cuenta en la ficha de este móvil (para el aviso de «te quedan 3 horas»)
+    if (!api.local && localStorage.getItem('tinellers_push_id')) import('./avisos-push.js?v=20261202b').then(m => m.vincular()).catch(() => {});
     api.aviso(u.id).then(a => { if (usuario === u) { aviso = a ? !!a.activo : null; pintarAviso(); } })
         .catch(() => { if (usuario === u) { aviso = null; pintarAviso(); } });
     if (u.email && ADMINS.includes(u.email.toLowerCase()) && api.activarJornadas) {

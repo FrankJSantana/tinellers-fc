@@ -7,6 +7,10 @@
  *   3. Puntos de la jornada, en cuanto la web tiene los datos del partido (js/jugadores-datos.js).
  * Solo escribe a quien marcó "Avisarme por correo" en la web (colección avisos).
  *
+ * Avisos en el móvil (notificaciones push, colección push): los mismos tres avisos, a los móviles
+ * que pulsaron "Activar avisos" en la web. Y cada 5 minutos, los avisos que el administrador
+ * escribe en la web (colección envios).
+ *
  * Instalación: pega este archivo, activa "Mostrar el archivo de manifiesto appsscript.json"
  * en Configuración del proyecto, pega también appsscript.json y ejecuta instalar() una vez.
  * Para ver un ejemplo sin escribir a nadie: ejecuta enviarPrueba() (te llega solo a ti).
@@ -16,6 +20,7 @@ var WEB = 'https://frankjsantana.github.io/tinellers-fc/';
 var FANTASY = WEB + 'fantasy.html';
 var PRIMERA = 4;
 var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROYECTO + '/databases/(default)/documents/';
+var FCM = 'https://fcm.googleapis.com/v1/projects/' + PROYECTO + '/messages:send';
 var POS = { POR: 'portero', CEN: 'central', BAN: 'banda', MED: 'medio', DEL: 'delantero' };
 var FORMACIONES = {
   '1-2-1': ['POR', 'CEN', 'BAN', 'BAN', 'DEL'],
@@ -44,10 +49,14 @@ var POS_PRINCIPAL = {
 function instalar() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('revisar').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('enviarPendientes').timeBased().everyMinutes(5).create();
   // Las jornadas que ya tienen puntos no se vuelven a enviar
   var T = datosWeb_(), props = PropertiesService.getScriptProperties();
-  Object.keys(T.PARTIDOS || {}).forEach(function (n) { props.setProperty('puntos-j' + n, 'ya estaba'); });
-  Logger.log('Listo: revisaré cada hora. Avisos activos: ' + avisos_().length);
+  Object.keys(T.PARTIDOS || {}).forEach(function (n) {
+    if (!props.getProperty('puntos-j' + n)) props.setProperty('puntos-j' + n, 'ya estaba');
+    if (!props.getProperty('push-puntos-j' + n)) props.setProperty('push-puntos-j' + n, 'ya estaba');
+  });
+  Logger.log('Listo: revisaré cada hora. Avisos por correo: ' + avisos_().length + ' · Móviles con avisos: ' + suscripciones_().length);
 }
 
 function enviarPrueba() {
@@ -63,10 +72,26 @@ function enviarPrueba() {
 function revisar() {
   var props = PropertiesService.getScriptProperties();
   var c = contexto_();
-  if (!c.avisos.length) return;
+  var subs = suscripciones_();
   var ahora = new Date();
   c.jornadas.forEach(function (j) {
     var horas = (j.cierre - ahora) / 36e5;
+    // Avisos en el móvil
+    if (horas <= 25 && horas > 3 && !props.getProperty('push-recordatorio-j' + j.n)) {
+      push_(subs, { titulo: '⏰ El fantasy cierra en 24 horas', cuerpo: 'Jornada ' + j.n + ' (' + j.partido + '). Cierra ' + cuando_(j.cierre) + '. Haz o revisa tu equipo.', url: FANTASY, tag: 'fantasy-j' + j.n });
+      props.setProperty('push-recordatorio-j' + j.n, ahora.toISOString());
+    }
+    if (horas <= 3 && horas > 0 && !props.getProperty('push-ultimo-j' + j.n)) {
+      push_(subs.filter(function (s) { return s.uid && !equipoDe_(c, s.uid, j.n); }),
+        { titulo: '⚠️ Te quedan 3 horas', cuerpo: 'Aún no tienes equipo para la jornada ' + j.n + '. El fantasy cierra a las ' + hora_(j.cierre) + '.', url: FANTASY, tag: 'fantasy-j' + j.n });
+      props.setProperty('push-ultimo-j' + j.n, ahora.toISOString());
+    }
+    if (c.T.PARTIDOS && c.T.PARTIDOS[j.n] && ahora > j.inicio && !props.getProperty('push-puntos-j' + j.n)) {
+      push_(subs, { titulo: '📊 Ya están los puntos de la jornada ' + j.n, cuerpo: 'Mira cuántos ha hecho tu equipo y cómo va la clasificación del fantasy.', url: FANTASY, tag: 'puntos-j' + j.n });
+      props.setProperty('push-puntos-j' + j.n, ahora.toISOString());
+    }
+    // Correos
+    if (!c.avisos.length) return;
     if (horas <= 25 && horas > 3 && !props.getProperty('recordatorio-j' + j.n)) {
       c.avisos.forEach(function (a) { enviar_(a, recordatorio_(a, j, equipoDe_(c, a.uid, j.n), c)); });
       props.setProperty('recordatorio-j' + j.n, ahora.toISOString());
@@ -205,12 +230,78 @@ function enviar_(a, m) {
   catch (err) { Logger.log('No se pudo enviar a ' + a.email + ': ' + err); }
 }
 
+/* ---------- Avisos en el móvil (Firebase Cloud Messaging) ---------- */
+// Cada 5 minutos: los avisos que el administrador escribe en la web (Activar avisos → Enviar un aviso a todos)
+function enviarPendientes() {
+  var pendientes = listarConId_('envios').filter(function (x) { return !x.datos.enviado; });
+  if (!pendientes.length) return;
+  var subs = suscripciones_();
+  pendientes.forEach(function (p) {
+    var n = push_(subs, { titulo: p.datos.titulo, cuerpo: p.datos.cuerpo, url: WEB + (p.datos.url || ''), tag: 'aviso-' + p.id });
+    marcar_('envios/' + p.id, { enviado: { timestampValue: new Date().toISOString() }, entregados: { integerValue: String(n) } });
+    Logger.log('Aviso "' + p.datos.titulo + '" entregado a ' + n + ' móviles');
+  });
+}
+
+// Para probar: manda un aviso de prueba a todos los móviles apuntados (al principio, solo el tuyo)
+function probarAviso() {
+  var subs = suscripciones_();
+  Logger.log('Móviles con avisos: ' + subs.length);
+  var n = push_(subs, { titulo: '🔔 Prueba de avisos', cuerpo: 'Si ves esto, los avisos de Tinellers FC funcionan.', url: WEB, tag: 'prueba' });
+  Logger.log('Entregado a ' + n);
+}
+
+function suscripciones_() {
+  return listarConId_('push').filter(function (x) { return x.datos.token; })
+    .map(function (x) { return { id: x.id, token: x.datos.token, uid: x.datos.uid || '' }; });
+}
+
+// Envía un aviso a cada móvil (sin repetir) y borra los que ya no existen. Devuelve cuántos han llegado.
+function push_(subs, m) {
+  var vistos = {}, lista = subs.filter(function (s) { return !vistos[s.token] && (vistos[s.token] = true); });
+  if (!lista.length) return 0;
+  var cabeceras = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROYECTO };
+  var ok = 0;
+  for (var i = 0; i < lista.length; i += 50) {
+    var tanda = lista.slice(i, i + 50);
+    var resp = UrlFetchApp.fetchAll(tanda.map(function (s) {
+      return {
+        url: FCM, method: 'post', contentType: 'application/json', headers: cabeceras, muteHttpExceptions: true,
+        payload: JSON.stringify({ message: {
+          token: s.token,
+          data: { titulo: String(m.titulo), cuerpo: String(m.cuerpo), url: String(m.url || WEB), tag: String(m.tag || '') },
+          webpush: { headers: { TTL: '86400', Urgency: 'high' } }
+        } })
+      };
+    }));
+    resp.forEach(function (r, k) {
+      var code = r.getResponseCode(), txt = r.getContentText();
+      if (code === 200) { ok++; return; }
+      if (code === 404 || /UNREGISTERED|registration-token-not-registered|not a valid FCM registration token/i.test(txt)) {
+        borrar_('push/' + tanda[k].id);   // ese móvil ya no recibe avisos
+      } else Logger.log('Aviso no enviado (' + code + '): ' + txt.slice(0, 300));
+    });
+  }
+  return ok;
+}
+
 /* ---------- Firestore (con la cuenta del administrador) ---------- */
 function pedir_(url) {
   var r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROYECTO }, muteHttpExceptions: true });
   if (r.getResponseCode() === 404) return {};
   if (r.getResponseCode() !== 200) throw new Error('Firestore ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
   return JSON.parse(r.getContentText());
+}
+function marcar_(ruta, campos) {
+  var mascara = Object.keys(campos).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+  var r = UrlFetchApp.fetch(BASE + ruta + '?' + mascara, {
+    method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields: campos }),
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROYECTO }, muteHttpExceptions: true
+  });
+  if (r.getResponseCode() !== 200) Logger.log('No se pudo marcar ' + ruta + ': ' + r.getContentText().slice(0, 200));
+}
+function borrar_(ruta) {
+  UrlFetchApp.fetch(BASE + ruta, { method: 'delete', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROYECTO }, muteHttpExceptions: true });
 }
 function listarConId_(ruta) {
   var out = [], token = '';

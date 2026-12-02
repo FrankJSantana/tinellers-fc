@@ -45,3 +45,28 @@ self.addEventListener('fetch', e => {
                 .then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined)))
     );
 });
+
+/* ---------- Avisos en el móvil (Firebase Cloud Messaging) ---------- */
+// El script de Google manda { data: { titulo, cuerpo, url, tag } } y aquí se enseña el aviso.
+self.addEventListener('push', e => {
+    let p = {};
+    try { p = e.data ? e.data.json() : {}; } catch { p = { data: { cuerpo: e.data && e.data.text() } }; }
+    const d = p.data || {}, n = p.notification || {};
+    e.waitUntil(self.registration.showNotification(d.titulo || n.title || 'Tinellers FC', {
+        body: d.cuerpo || n.body || '',
+        icon: 'img/app/icon-192.png',
+        badge: 'img/app/badge-96.png',
+        tag: d.tag || undefined,
+        data: { url: d.url || './' }
+    }));
+});
+
+self.addEventListener('notificationclick', e => {
+    e.notification.close();
+    const destino = new URL(e.notification.data?.url || './', self.registration.scope).href;
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ventanas => {
+        const abierta = ventanas.find(v => v.url.startsWith(self.registration.scope));
+        if (abierta) return abierta.navigate(destino).then(v => (v || abierta).focus()).catch(() => abierta.focus());
+        return self.clients.openWindow(destino);
+    }));
+});
