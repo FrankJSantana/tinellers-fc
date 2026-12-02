@@ -37,6 +37,7 @@
     ${enlace(['index.html', 'Inicio'])}
     ${MENU.map(m => enlace(m)).join('\n    ')}
     ${enlace(FANTASY, 'btn')}
+    <button class="app-install" type="button" hidden>Instalar la app</button>
   </div>
 </header>`;
 
@@ -45,7 +46,7 @@
   <div class="wrap foot-cols">
     <div class="fcol" data-r><p class="fh">Club</p><a href="quienes-somos.html">Quiénes somos</a><a href="jugador.html">Jugadores</a><a href="noticias.html">Noticias</a></div>
     <div class="fcol" data-r><p class="fh">Competición</p><a href="partidos.html">Partidos</a><a href="clasificacion.html">Clasificación</a><a href="partidos.html#resultados">Resultados</a><a href="estadisticas.html">Estadísticas</a></div>
-    <div class="fcol" data-r><p class="fh">Comunidad</p><a href="fantasy.html">Fantasy</a></div>
+    <div class="fcol" data-r><p class="fh">Comunidad</p><a href="fantasy.html">Fantasy</a><button class="app-install app-install--link" type="button" hidden>Instalar la app</button></div>
     <div class="fcol" data-r><p class="fh">Dónde jugamos</p><p>Ciudad Lineal, Madrid</p><p>Domingos a las 19:00</p><p>Liga municipal de fútbol 7</p></div>
   </div>
   <div class="wrap foot-mid"><div data-r><img class="" src="img/escudo-tinellers-320.webp" alt="Escudo de Tinellers FC" width="320" height="354"></div><h2 class="foot-motto" data-r>El escudo, la cerveza y el césped</h2></div>
@@ -57,4 +58,52 @@
 
     // Se inserta justo donde está el script, de forma síncrona: no hay saltos de diseño al cargar.
     script.insertAdjacentHTML('beforebegin', part === 'footer' ? PIE : CABECERA);
+
+    /* ---------- App instalable (PWA) ---------- */
+    // Solo una vez por página (la parte de la cabecera)
+    if (part === 'footer') { window.__tinellersMostrarInstalar?.(); return; }
+    if ('serviceWorker' in navigator) {
+        addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+    const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let aviso = null;   // el evento de Android/Chrome para lanzar la instalación
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; mostrarInstalar(); });
+    addEventListener('appinstalled', () => { aviso = null; mostrarInstalar(); });
+
+    function mostrarInstalar() {
+        const ver = !instalada() && (aviso || ios);
+        document.querySelectorAll('.app-install').forEach(b => { b.hidden = !ver; });
+    }
+    window.__tinellersMostrarInstalar = mostrarInstalar;
+
+    function instruccionesIOS() {
+        let d = document.getElementById('app-ios');
+        if (!d) {
+            document.body.insertAdjacentHTML('beforeend', `
+<dialog class="app-ios" id="app-ios" aria-labelledby="app-ios-t">
+  <img src="img/app/icon-192.png" alt="" width="72" height="72">
+  <h2 id="app-ios-t">Instala Tinellers FC</h2>
+  <ol>
+    <li>Abre esta web en <b>Safari</b>.</li>
+    <li>Pulsa <b>Compartir</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> en la barra de abajo.</li>
+    <li>Elige <b>Añadir a pantalla de inicio</b> y pulsa <b>Añadir</b>.</li>
+  </ol>
+  <button type="button" class="btn" data-cerrar>Entendido</button>
+</dialog>`);
+            d = document.getElementById('app-ios');
+            d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-cerrar]')) d.close(); });
+        }
+        d.showModal();
+    }
+
+    document.addEventListener('click', async e => {
+        if (!e.target.closest('.app-install')) return;
+        if (aviso) {
+            aviso.prompt();
+            await aviso.userChoice.catch(() => {});
+            aviso = null; mostrarInstalar();
+        } else if (ios) instruccionesIOS();
+    });
+    addEventListener('DOMContentLoaded', mostrarInstalar);
 })();

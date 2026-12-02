@@ -860,3 +860,21 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 }
 
 .red-card { display: inline-block; width: 16px; height: 22px; margin-left: 4px; background: var(--red); vertical-align: middle; }
+
+/* ---------- App instalable ---------- */
+.app-install[hidden] { display: none !important; }
+.app-install { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid currentColor; background: none; color: inherit; font-family: var(--display); font-weight: 700; font-size: 1.125rem; text-transform: uppercase; letter-spacing: 0.02em; cursor: pointer; }
+.app-install::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M5 21h14' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M5 21h14' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.app-install--link { width: fit-content; min-height: 0; margin-top: 0; padding: 0; border: 0; color: var(--on-dark); font-family: inherit; font-weight: inherit; font-size: var(--s-body); text-transform: none; letter-spacing: 0; justify-content: flex-start; }
+.app-install--link:hover { color: var(--white); }
+@media (min-width: 901px) { .mobile-menu .app-install { display: none; } }
+
+.app-ios { margin: auto; width: min(92vw, 420px); padding: 28px 24px 24px; border: 0; background: var(--white); color: var(--ink); text-align: center; box-shadow: 0 30px 80px rgba(5, 9, 30, 0.4); }
+.app-ios::backdrop { background: rgba(5, 9, 30, 0.6); }
+.app-ios img { display: block; margin: 0 auto 12px; border-radius: 16px; }
+.app-ios h2 { font-family: var(--display); font-weight: 800; font-size: 1.75rem; text-transform: uppercase; line-height: 1; }
+.app-ios ol { margin: 18px 0 22px; padding-left: 22px; text-align: left; display: grid; gap: 10px; }
+.app-ios svg { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; color: #0a84ff; }
+.app-ios ol { list-style: decimal; }
+.app-ios li { display: list-item; }
+.app-ios .btn { width: 100%; }
