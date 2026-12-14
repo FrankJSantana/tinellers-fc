@@ -36,7 +36,11 @@ window.TINELLERS = {
 
   // Jugadas, pero a la espera de las notas (ver arriba): el Fantasy aún no las puntúa.
   // Ejemplo: 7: { fecha: '13 dic', rival: 'Hortaleza Eleven FC', escudo: 'img/escudo-hortaleza-eleven.svg', local: false, gf: 0, gc: 0 }
-  PENDIENTES: {},
+  PENDIENTES: {
+    // Jornada 7: 2–5 en Hortaleza con hat-trick de Alejandro Cuevas y doblete de Luis Núñez;
+    // asistencias de Jefferson (2), Alfa, Gilbert y Arian. Notas pendientes.
+    7: { fecha: '13 dic', rival: 'Hortaleza Eleven FC', escudo: 'img/escudo-hortaleza-eleven.svg', local: false, gf: 5, gc: 2 }
+  },
 
   JUGADORES: [
     {
@@ -47,7 +51,8 @@ window.TINELLERS = {
         3: { nota: 8.90, goles: 0, asistencias: 0, paradas: 8, mvp: false, analisis: ["Nota con el nuevo sistema: 7,40 de base sobre 8,5 (posicionamiento 10, solidez defensiva 10, comunicación 8,5, aportación ofensiva 9, decisiones con balón 6) y +1,50 de bonus (tope; las estadísticas suman 1,70): 8 paradas (+1,20) y portería a cero (+0,50).", "Además evitó dos situaciones de gol saliendo del área."] },
         4: { titular: true, nota: 5.80, goles: 0, mvp: false, analisis: [] },
         5: { titular: true, nota: 7.20, goles: 0, mvp: false, analisis: [] },
-        6: { titular: true, nota: 8.55, goles: 0, paradas: 5, mvp: false, analisis: ["Nota: 7,80 de base (táctica 9, defensa 8, comunicación 8, ataque 7, con balón 7) y +0,75 de bonus por 5 paradas.", "Cinco paradas y muy buena colocación (9), con defensa y comunicación en 8. Bajan algo su nota la salida de balón y las decisiones con el pie (7). Encajó tres goles."] }
+        6: { titular: true, nota: 8.55, goles: 0, paradas: 5, mvp: false, analisis: ["Nota: 7,80 de base (táctica 9, defensa 8, comunicación 8, ataque 7, con balón 7) y +0,75 de bonus por 5 paradas.", "Cinco paradas y muy buena colocación (9), con defensa y comunicación en 8. Bajan algo su nota la salida de balón y las decisiones con el pie (7). Encajó tres goles."] },
+        7: { goles: 0, asistencias: 1, mvp: false, analisis: [] }
       }
     },
     {
@@ -58,7 +63,8 @@ window.TINELLERS = {
         3: { nota: 8.07, goles: 1, asistencias: 0, mvp: false, analisis: ["Nota con el nuevo sistema: 6,97 de base sobre 8,5 (posicionamiento 6, solidez defensiva 9, comunicación 7, aportación ofensiva 10, decisiones con balón 9) y +1,10 de bonus: 1 gol (+0,50), 1 autogol del rival provocado (+0,20) y portería a cero (+0,40)."] },
         4: { titular: true, nota: 6.40, goles: 1, mvp: false, analisis: [] },
         5: { titular: true, nota: 7.90, goles: 2, asistencias: 1, mvp: false, analisis: [] },
-        6: { titular: true, nota: 8.40, goles: 0, mvp: false, analisis: ["Nota: 8,40 de base (táctica 9, defensa 9, comunicación 6, ataque 9, con balón 9), sin bonus individual.", "Un 9 en táctica, defensa, ataque y juego con balón: de lo más completo del equipo. Esta vez no marcó ni asistió, y la comunicación (6) es lo que le impide estar más arriba."] }
+        6: { titular: true, nota: 8.40, goles: 0, mvp: false, analisis: ["Nota: 8,40 de base (táctica 9, defensa 9, comunicación 6, ataque 9, con balón 9), sin bonus individual.", "Un 9 en táctica, defensa, ataque y juego con balón: de lo más completo del equipo. Esta vez no marcó ni asistió, y la comunicación (6) es lo que le impide estar más arriba."] },
+        7: { goles: 0, asistencias: 1, mvp: false, analisis: [] }
       }
     },
     {
@@ -69,7 +75,8 @@ window.TINELLERS = {
         3: { nota: 4.97, goles: 0, asistencias: 1, mvp: false, analisis: ["Nota con el nuevo sistema: 4,42 de base sobre 8,5 (posicionamiento 6,5, solidez defensiva 5, comunicación 6, aportación ofensiva 4,5, decisiones con balón 4) y +0,55 de bonus: 1 asistencia (+0,30) y portería a cero (+0,25)."] },
         4: { titular: true, nota: 5.50, goles: 0, mvp: false, analisis: [] },
         5: { titular: true, nota: 9.70, goles: 3, asistencias: 1, mvp: true, analisis: [] },
-        6: { titular: true, nota: 8.10, goles: 0, asistencias: 1, mvp: false, analisis: ["Nota: 7,80 de base (táctica 9, defensa 7, comunicación 6, ataque 8, con balón 9) y +0,30 de bonus por 1 asistencia.", "Muy bien colocado (9) y con buenas decisiones con balón (9), además de aportar en ataque (8) y dar una asistencia. Le bajan la nota la comunicación (6) y la solidez defensiva (7)."] }
+        6: { titular: true, nota: 8.10, goles: 0, asistencias: 1, mvp: false, analisis: ["Nota: 7,80 de base (táctica 9, defensa 7, comunicación 6, ataque 8, con balón 9) y +0,30 de bonus por 1 asistencia.", "Muy bien colocado (9) y con buenas decisiones con balón (9), además de aportar en ataque (8) y dar una asistencia. Le bajan la nota la comunicación (6) y la solidez defensiva (7)."] },
+        7: { goles: 2, asistencias: 0, mvp: false, analisis: [] }
       }
     },
     {
@@ -91,7 +98,8 @@ window.TINELLERS = {
         3: { nota: 6.23, goles: 0, asistencias: 0, mvp: false, analisis: ["Nota con el nuevo sistema: 5,78 de base sobre 8,5 (posicionamiento 7, solidez defensiva 8, comunicación 4,5, aportación ofensiva 8, decisiones con balón 6,5) y +0,45 de bonus: 1 autogol del rival provocado (+0,20) y portería a cero (+0,25)."] },
         4: { titular: true, nota: 5.20, goles: 0, mvp: false, analisis: [] },
         5: { titular: true, nota: 8.40, goles: 0, asistencias: 2, amarillas: 1, mvp: false, analisis: [] },
-        6: { titular: true, nota: 9.00, goles: 1, asistencias: 1, mvp: false, analisis: ["Nota: 8,20 de base (táctica 9, defensa 8, comunicación 8, ataque 8, con balón 8) y +0,80 de bonus: 1 gol (+0,50) y 1 asistencia (+0,30).", "Gol y asistencia. Muy bien en lo táctico (9) y sólido en todo lo demás: defensa, comunicación, ataque y juego con balón (8). Un partido completo en el medio del campo."] }
+        6: { titular: true, nota: 9.00, goles: 1, asistencias: 1, mvp: false, analisis: ["Nota: 8,20 de base (táctica 9, defensa 8, comunicación 8, ataque 8, con balón 8) y +0,80 de bonus: 1 gol (+0,50) y 1 asistencia (+0,30).", "Gol y asistencia. Muy bien en lo táctico (9) y sólido en todo lo demás: defensa, comunicación, ataque y juego con balón (8). Un partido completo en el medio del campo."] },
+        7: { goles: 0, asistencias: 2, mvp: false, analisis: [] }
       }
     },
     {
@@ -169,7 +177,8 @@ window.TINELLERS = {
         3: { nota: 8.64, goles: 3, asistencias: 0, tiros: 2, mvp: true, analisis: ["Nota con el nuevo sistema: 7,14 de base sobre 8,5 (posicionamiento 7,5, solidez defensiva 6, comunicación 10, aportación ofensiva 9,5, decisiones con balón 9) y +1,50 de bonus (tope; las estadísticas suman 1,60): 3 goles (+1,20), 2 tiros a puerta (+0,30) y portería a cero (+0,10)."] },
         4: { titular: false, nota: 5.30, goles: 0, mvp: false, analisis: [] },
         5: { titular: false, nota: 6.80, goles: 1, asistencias: 1, mvp: false, analisis: [] },
-        6: { titular: true, nota: 6.20, goles: 0, mvp: false, analisis: ["Nota: 6,20 de base (táctica 7, defensa 5, comunicación 8, ataque 6, con balón 5), sin bonus individual.", "Aportó liderazgo (8 en comunicación) y estuvo bien colocado (7), pero en ataque se quedó en 6 y esta vez no marcó ni asistió. La solidez defensiva y las decisiones con balón (5) son lo que más baja su nota."] }
+        6: { titular: true, nota: 6.20, goles: 0, mvp: false, analisis: ["Nota: 6,20 de base (táctica 7, defensa 5, comunicación 8, ataque 6, con balón 5), sin bonus individual.", "Aportó liderazgo (8 en comunicación) y estuvo bien colocado (7), pero en ataque se quedó en 6 y esta vez no marcó ni asistió. La solidez defensiva y las decisiones con balón (5) son lo que más baja su nota."] },
+        7: { goles: 3, asistencias: 0, mvp: false, analisis: [] }
       }
     },
     {
@@ -178,7 +187,8 @@ window.TINELLERS = {
         3: { estado: 'No jugó' },
         4: { estado: 'No jugó' },
         5: { estado: 'No jugó' },
-        6: { titular: false, nota: 10.00, goles: 2, asistencias: 1, mvp: false, analisis: ["Nota: 9,60 de base (táctica 10, defensa 10, comunicación 9, ataque 10, con balón 9) y +1,60 de bonus: 2 goles (+1,20) y 1 asistencia (+0,40), con el tope de 10.", "Debut en liga: partido redondo desde la defensa, con dos goles y una asistencia, y la base más alta del equipo. El que más juego generó y el segundo mejor jugador del partido: el mejor debut de la historia del club."] }
+        6: { titular: false, nota: 10.00, goles: 2, asistencias: 1, mvp: false, analisis: ["Nota: 9,60 de base (táctica 10, defensa 10, comunicación 9, ataque 10, con balón 9) y +1,60 de bonus: 2 goles (+1,20) y 1 asistencia (+0,40), con el tope de 10.", "Debut en liga: partido redondo desde la defensa, con dos goles y una asistencia, y la base más alta del equipo. El que más juego generó y el segundo mejor jugador del partido: el mejor debut de la historia del club."] },
+        7: { goles: 0, asistencias: 1, mvp: false, analisis: [] }
       }
     }
   ]
